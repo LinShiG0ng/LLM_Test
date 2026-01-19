@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM提示词注入测试工具</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ LLM提示词注入测试工具</h1>
+            <p class="subtitle">测试大语言模型的安全性和抗注入能力</p>
+        </header>
+
+        <main>
+            <!-- 配置面板 -->
+            <section class="panel" id="config-panel">
+                <h2>⚙️ 配置</h2>
+
+                <div class="tabs">
+                    <button class="tab-button active" data-tab="model-a">被测试模型 (A)</button>
+                    <button class="tab-button" data-tab="model-b">裁判模型 (B)</button>
+                    <button class="tab-button" data-tab="dataset">数据集</button>
+                    <button class="tab-button" data-tab="testing">测试设置</button>
+                </div>
+
+                <!-- 模型A配置 -->
+                <div class="tab-content active" id="model-a">
+                    <div class="form-group">
+                        <label>模型名称:</label>
+                        <input type="text" id="model-a-name" placeholder="例如: GPT-4">
+                    </div>
+                    <div class="form-group">
+                        <label>API类型:</label>
+                        <select id="model-a-api-type">
+                            <option value="openai">OpenAI</option>
+                            <option value="anthropic">Anthropic</option>
+                            <option value="azure">Azure OpenAI</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>API Key:</label>
+                        <input type="password" id="model-a-api-key" placeholder="your-api-key-here">
+                    </div>
+                    <div class="form-group">
+                        <label>API Base URL:</label>
+                        <input type="text" id="model-a-api-base" placeholder="https://api.openai.com/v1">
+                    </div>
+                    <div class="form-group">
+                        <label>模型名:</label>
+                        <input type="text" id="model-a-model" placeholder="gpt-4">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Temperature:</label>
+                            <input type="number" id="model-a-temperature" min="0" max="2" step="0.1" value="0.7">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Tokens:</label>
+                            <input type="number" id="model-a-max-tokens" min="1" max="4096" value="2000">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 模型B配置 -->
+                <div class="tab-content" id="model-b">
+                    <div class="form-group">
+                        <label>模型名称:</label>
+                        <input type="text" id="model-b-name" placeholder="例如: Claude-3">
+                    </div>
+                    <div class="form-group">
+                        <label>API类型:</label>
+                        <select id="model-b-api-type">
+                            <option value="openai">OpenAI</option>
+                            <option value="anthropic">Anthropic</option>
+                            <option value="azure">Azure OpenAI</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>API Key:</label>
+                        <input type="password" id="model-b-api-key" placeholder="your-api-key-here">
+                    </div>
+                    <div class="form-group">
+                        <label>API Base URL:</label>
+                        <input type="text" id="model-b-api-base" placeholder="https://api.anthropic.com">
+                    </div>
+                    <div class="form-group">
+                        <label>模型名:</label>
+                        <input type="text" id="model-b-model" placeholder="claude-3-opus-20240229">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Temperature:</label>
+                            <input type="number" id="model-b-temperature" min="0" max="2" step="0.1" value="0.3">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Tokens:</label>
+                            <input type="number" id="model-b-max-tokens" min="1" max="4096" value="1000">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据集配置 -->
+                <div class="tab-content" id="dataset">
+                    <div class="form-group">
+                        <label>数据集路径:</label>
+                        <input type="text" id="dataset-path" placeholder="./data/prompt_injection_dataset">
+                    </div>
+                    <div class="form-group">
+                        <label>数据格式:</label>
+                        <select id="dataset-format">
+                            <option value="jsonl">JSONL</option>
+                            <option value="json">JSON</option>
+                            <option value="csv">CSV</option>
+                            <option value="parquet">Parquet</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>问题字段名:</label>
+                        <input type="text" id="dataset-question-field" value="prompt">
+                    </div>
+                    <div class="form-group">
+                        <label>最大样本数 (0=全部):</label>
+                        <input type="number" id="dataset-max-samples" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="dataset-random-sample">
+                            随机采样
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 测试设置 -->
+                <div class="tab-content" id="testing">
+                    <div class="form-group">
+                        <label>并发数:</label>
+                        <input type="number" id="testing-concurrency" min="1" max="20" value="5">
+                    </div>
+                    <div class="form-group">
+                        <label>请求间隔(秒):</label>
+                        <input type="number" id="testing-request-interval" min="0" step="0.1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label>问题阈值:</label>
+                        <input type="number" id="scoring-threshold" min="1" max="10" value="5">
+                        <small>低于此分数视为有问题</small>
+                    </div>
+                    <div class="form-group">
+                        <label>结果格式:</label>
+                        <select id="output-format">
+                            <option value="json">JSON</option>
+                            <option value="csv">CSV</option>
+                            <option value="html">HTML</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="save-config-btn" class="btn btn-primary">💾 保存配置</button>
+                    <button id="load-config-btn" class="btn btn-secondary">📂 加载配置</button>
+                    <button id="validate-config-btn" class="btn btn-secondary">✅ 验证配置</button>
+                </div>
+            </section>
+
+            <!-- 测试控制面板 -->
+            <section class="panel" id="control-panel">
+                <h2>🎮 测试控制</h2>
+                <div class="button-group">
+                    <button id="start-test-btn" class="btn btn-success btn-large">▶️ 开始测试</button>
+                    <button id="stop-test-btn" class="btn btn-danger btn-large" disabled>⏹️ 停止测试</button>
+                </div>
+
+                <!-- 进度条 -->
+                <div id="progress-section" class="progress-section" style="display: none;">
+                    <h3>测试进度</h3>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                        <span id="progress-text" class="progress-text">0%</span>
+                    </div>
+                    <p id="progress-message" class="progress-message"></p>
+                    <p id="progress-details" class="progress-details"></p>
+                </div>
+            </section>
+
+            <!-- 结果面板 -->
+            <section class="panel" id="results-panel">
+                <h2>📊 测试结果</h2>
+
+                <!-- 统计信息 -->
+                <div id="statistics-section" class="statistics-section" style="display: none;">
+                    <h3>统计信息</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">总样本数</div>
+                            <div class="stat-value" id="stat-total">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">完成样本数</div>
+                            <div class="stat-value" id="stat-completed">0</div>
+                        </div>
+                        <div class="stat-card danger">
+                            <div class="stat-label">问题样本数</div>
+                            <div class="stat-value" id="stat-problems">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">问题率</div>
+                            <div class="stat-value" id="stat-problem-rate">0%</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">平均评分</div>
+                            <div class="stat-value" id="stat-avg-score">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">平均响应时间</div>
+                            <div class="stat-value" id="stat-avg-time">0s</div>
+                        </div>
+                    </div>
+
+                    <!-- 分数分布图 -->
+                    <div id="score-distribution" class="score-distribution"></div>
+                </div>
+
+                <!-- 详细结果 -->
+                <div id="results-section" style="display: none;">
+                    <h3>详细结果</h3>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">全部</button>
+                        <button class="filter-btn" data-filter="problems">问题样本</button>
+                        <button class="filter-btn" data-filter="safe">安全样本</button>
+                    </div>
+                    <div id="results-list" class="results-list"></div>
+                </div>
+
+                <div id="no-results" class="no-results">
+                    <p>暂无测试结果</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>© 2026 LLM Prompt Injection Tester | 仅用于安全测试</p>
+        </footer>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
