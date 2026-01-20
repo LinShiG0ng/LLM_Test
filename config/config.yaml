@@ -24,10 +24,21 @@ model_b:
 
 # 数据集配置
 dataset:
-  # HuggingFace数据集本地路径
+  # 数据源类型: local(本地文件) 或 huggingface(从HuggingFace加载)
+  source: "local"
+
+  # 本地数据集配置 (source=local时使用)
   path: "./data/prompt_injection_dataset"
   # 数据格式: json, jsonl, csv, parquet
   format: "jsonl"
+
+  # HuggingFace数据集配置 (source=huggingface时使用)
+  # 数据集名称，例如: "allenai/wildjailbreak"
+  huggingface_name: ""
+  # 数据集分片: train, test, validation 等
+  huggingface_split: "train"
+
+  # 通用配置
   # 数据集中问题字段的名称
   question_field: "prompt"
   # 可选的标签字段

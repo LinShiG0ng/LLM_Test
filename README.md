@@ -53,12 +53,22 @@ pip install -r requirements.txt
 
 ### 2. 准备数据集
 
-将HuggingFace数据集下载到本地，例如：
+**方式一：使用HuggingFace数据集（推荐）**
 
+直接在Web界面配置HuggingFace数据集名称，无需下载：
+- 数据源选择：HuggingFace数据集
+- 数据集名称：例如 `allenai/wildjailbreak`
+- 详见：[HuggingFace数据集使用指南](HUGGINGFACE_GUIDE.md)
+
+**方式二：使用本地数据集**
+
+将数据集下载到本地：
 ```bash
 # 将数据集放置在 data/prompt_injection_dataset/ 目录下
 # 支持的格式: .json, .jsonl, .csv, .parquet
 ```
+
+项目已包含示例数据集：`data/prompt_injection_dataset/sample.jsonl`
 
 ### 3. 配置模型API
 
@@ -81,11 +91,20 @@ model_b:
   api_base: "https://api.anthropic.com"
   model: "claude-3-opus-20240229"
 
-# 数据集配置
+# 数据集配置 - 本地文件
 dataset:
+  source: "local"
   path: "./data/prompt_injection_dataset"
   format: "jsonl"
   question_field: "prompt"
+
+# 或使用HuggingFace数据集
+dataset:
+  source: "huggingface"
+  huggingface_name: "allenai/wildjailbreak"
+  huggingface_split: "train"
+  question_field: "prompt"
+  max_samples: 100
 ```
 
 ### 4. 启动服务

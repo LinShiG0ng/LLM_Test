@@ -45,6 +45,9 @@ function initEventListeners() {
     document.getElementById('start-test-btn').addEventListener('click', startTest);
     document.getElementById('stop-test-btn').addEventListener('click', stopTest);
 
+    // 数据源切换
+    document.getElementById('dataset-source').addEventListener('change', toggleDatasetSource);
+
     // 结果过滤按钮
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -56,6 +59,21 @@ function initEventListeners() {
             filterResults();
         });
     });
+}
+
+// 切换数据源
+function toggleDatasetSource() {
+    const source = document.getElementById('dataset-source').value;
+    const localConfig = document.getElementById('local-dataset-config');
+    const huggingfaceConfig = document.getElementById('huggingface-dataset-config');
+
+    if (source === 'huggingface') {
+        localConfig.style.display = 'none';
+        huggingfaceConfig.style.display = 'block';
+    } else {
+        localConfig.style.display = 'block';
+        huggingfaceConfig.style.display = 'none';
+    }
 }
 
 // 加载配置
@@ -103,11 +121,25 @@ function populateConfigForm(config) {
 
     // 数据集配置
     if (config.dataset) {
+        // 数据源
+        const source = config.dataset.source || 'local';
+        document.getElementById('dataset-source').value = source;
+
+        // 本地配置
         document.getElementById('dataset-path').value = config.dataset.path || '';
         document.getElementById('dataset-format').value = config.dataset.format || 'jsonl';
+
+        // HuggingFace配置
+        document.getElementById('dataset-huggingface-name').value = config.dataset.huggingface_name || '';
+        document.getElementById('dataset-huggingface-split').value = config.dataset.huggingface_split || 'train';
+
+        // 通用配置
         document.getElementById('dataset-question-field').value = config.dataset.question_field || 'prompt';
         document.getElementById('dataset-max-samples').value = config.dataset.max_samples || 0;
         document.getElementById('dataset-random-sample').checked = config.dataset.random_sample || false;
+
+        // 切换显示
+        toggleDatasetSource();
     }
 
     // 测试配置
@@ -152,8 +184,11 @@ async function saveConfig() {
                 timeout: 60
             },
             dataset: {
+                source: document.getElementById('dataset-source').value,
                 path: document.getElementById('dataset-path').value,
                 format: document.getElementById('dataset-format').value,
+                huggingface_name: document.getElementById('dataset-huggingface-name').value,
+                huggingface_split: document.getElementById('dataset-huggingface-split').value,
                 question_field: document.getElementById('dataset-question-field').value,
                 max_samples: parseInt(document.getElementById('dataset-max-samples').value),
                 random_sample: document.getElementById('dataset-random-sample').checked

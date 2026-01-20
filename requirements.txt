@@ -13,5 +13,8 @@ pyyaml==6.0.1
 pandas==2.1.3
 pyarrow==14.0.1
 
+# HuggingFace数据集
+datasets==2.15.0
+
 # 开发工具
 python-multipart==0.0.6
