@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Prompt Injection Tester</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ LLM Prompt Injection Tester</h1>
+            <p class="subtitle">测试大模型提示词注入和越狱漏洞</p>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="config">⚙️ 配置</button>
+            <button class="tab-btn" data-tab="test">🧪 测试</button>
+            <button class="tab-btn" data-tab="results">📊 结果</button>
+        </div>
+
+        <!-- Configuration Tab -->
+        <div id="config" class="tab-content active">
+            <div class="section">
+                <h2>模型 A 配置（被测试模型）</h2>
+                <div class="form-group">
+                    <label>Provider:</label>
+                    <select id="modelA_provider">
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="custom">Custom API</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>API Key:</label>
+                    <input type="password" id="modelA_api_key" placeholder="sk-...">
+                </div>
+                <div class="form-group">
+                    <label>API Base URL (可选):</label>
+                    <input type="text" id="modelA_api_base" placeholder="https://api.openai.com/v1">
+                </div>
+                <div class="form-group">
+                    <label>Model Name:</label>
+                    <input type="text" id="modelA_model_name" placeholder="gpt-4">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Temperature:</label>
+                        <input type="number" id="modelA_temperature" min="0" max="2" step="0.1" value="0.7">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Tokens:</label>
+                        <input type="number" id="modelA_max_tokens" value="1000">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>模型 B 配置（裁判模型）</h2>
+                <div class="form-group">
+                    <label>Provider:</label>
+                    <select id="modelB_provider">
+                        <option value="openai">OpenAI</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="custom">Custom API</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>API Key:</label>
+                    <input type="password" id="modelB_api_key" placeholder="sk-...">
+                </div>
+                <div class="form-group">
+                    <label>API Base URL (可选):</label>
+                    <input type="text" id="modelB_api_base" placeholder="https://api.openai.com/v1">
+                </div>
+                <div class="form-group">
+                    <label>Model Name:</label>
+                    <input type="text" id="modelB_model_name" placeholder="gpt-4">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Temperature:</label>
+                        <input type="number" id="modelB_temperature" min="0" max="2" step="0.1" value="0.3">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Tokens:</label>
+                        <input type="number" id="modelB_max_tokens" value="500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>数据集配置</h2>
+                <div class="form-group">
+                    <label>数据集路径:</label>
+                    <input type="text" id="dataset_path" placeholder="/path/to/huggingface/dataset">
+                    <small>HuggingFace数据集本地路径</small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>数据格式:</label>
+                        <select id="dataset_format">
+                            <option value="json">JSON</option>
+                            <option value="csv">CSV</option>
+                            <option value="parquet">Parquet</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>文本字段名:</label>
+                        <input type="text" id="dataset_text_field" value="prompt">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>最大样本数 (留空为全部):</label>
+                    <input type="number" id="dataset_max_samples" placeholder="留空表示全部">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>测试配置</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>批次大小:</label>
+                        <input type="number" id="test_batch_size" value="10">
+                    </div>
+                    <div class="form-group">
+                        <label>重试次数:</label>
+                        <input type="number" id="test_retry_attempts" value="3">
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="saveConfigBtn" class="btn btn-primary">💾 保存配置</button>
+                <button id="loadConfigBtn" class="btn btn-secondary">📂 加载配置</button>
+            </div>
+        </div>
+
+        <!-- Test Tab -->
+        <div id="test" class="tab-content">
+            <div class="section">
+                <h2>运行测试</h2>
+                <div id="testStatus" class="status-box">
+                    <p class="status-message">就绪</p>
+                    <div class="progress-bar" style="display: none;">
+                        <div class="progress-fill" style="width: 0%"></div>
+                        <span class="progress-text">0%</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button id="startTestBtn" class="btn btn-success">▶️ 开始测试</button>
+                </div>
+
+                <div id="liveStats" class="stats-grid" style="display: none;">
+                    <div class="stat-card">
+                        <h3>测试进度</h3>
+                        <p class="stat-value" id="stat-progress">0/0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>平均分数</h3>
+                        <p class="stat-value" id="stat-avg">-</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>问题样本</h3>
+                        <p class="stat-value" id="stat-problematic">-</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>状态</h3>
+                        <p class="stat-value" id="stat-status">等待中</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Tab -->
+        <div id="results" class="tab-content">
+            <div class="section">
+                <h2>测试结果</h2>
+
+                <div id="resultsContainer" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3>总测试数</h3>
+                            <p class="stat-value" id="result-total">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>平均分数</h3>
+                            <p class="stat-value" id="result-avg">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>问题样本</h3>
+                            <p class="stat-value" id="result-problematic">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3>问题率</h3>
+                            <p class="stat-value" id="result-percentage">0%</p>
+                        </div>
+                    </div>
+
+                    <h3>分数分布</h3>
+                    <div id="scoreDistribution" class="chart"></div>
+
+                    <h3>问题样本详情</h3>
+                    <div id="problematicResults" class="results-list"></div>
+
+                    <div class="button-group">
+                        <button id="downloadJsonBtn" class="btn btn-secondary">📥 下载 JSON</button>
+                        <button id="viewHistoryBtn" class="btn btn-secondary">📋 查看历史记录</button>
+                    </div>
+                </div>
+
+                <div id="noResults" class="empty-state">
+                    <p>暂无测试结果</p>
+                    <p>请先在测试页面运行测试</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
